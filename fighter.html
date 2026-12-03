@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>RETARD FIGHTER - v0.72</title>
+<title>RETARD FIGHTER</title>
 <style>
   body { margin:0; background:#111; font-family:'Courier New', monospace; text-align:center; color:#0f0; overflow:hidden; }
   canvas { border:6px solid #ff3333; background:#222; box-shadow:0 0 20px rgba(255,51,51,0.6); margin-top:15px; }
@@ -13,22 +13,24 @@
 <body>
 <h1>RETARD FIGHTER</h1>
 <div id="info">
-  WASD/Arrows = Move | SPACE = Punch | E = Knee | Q = Special | R = Rage Mode | P = JERK OFF
+  WASD/Arrows = Move | SPACE = Punch | E = Knee | Q = Special | R = Rage | P = Jerk Off | F = FLASH
 </div>
 <canvas id="game" width="950" height="500"></canvas>
 
 <script>
-// v0.72 - Full heal after fights + more attacks
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
 const playerImg = new Image();
 playerImg.src = 'https://upload.wikimedia.org/wikipedia/en/9/9c/George_Floyd.png';
 
+const flashImg = new Image();
+flashImg.src = 'https://static1.e621.net/data/sample/a6/70/a6709eb96f506f51d49e587a65cc67cd.webp';
+
 let player = { 
   x: 120, y: 260, width: 70, height: 110, 
   health: 100, maxHealth: 100, 
-  speed: 5.5, meleeCd: 0, specialCd: 0, semenCd: 0, 
+  speed: 5.5, meleeCd: 0, specialCd: 0, semenCd: 0, flashCd: 0,
   rage: 0, jerking: false, jerkTime: 0, jerkFrame: 0 
 };
 
@@ -38,6 +40,9 @@ let winner = '';
 let round = 1;
 let particles = [];
 let hitFlashes = [];
+let showFlash = false;
+let flashTimer = 0;
+let enemyStunned = 0; // frames remaining of stun
 
 const grandpaImg = new Image();
 grandpaImg.src = 'https://pbs.twimg.com/media/CvetJ62WgAAKS4-.jpg';
@@ -73,17 +78,13 @@ function draw() {
 
   // Player
   if (playerImg.complete) {
-    ctx.save();
     const offset = player.jerking ? Math.sin(player.jerkFrame * 0.5) * 10 : 0;
     ctx.drawImage(playerImg, player.x, player.y + offset, player.width, player.height);
-    ctx.restore();
-  } else {
-    ctx.fillStyle = '#0ff';
-    ctx.fillRect(player.x, player.y, player.width, player.height);
   }
 
   const e = enemies[currentEnemyIndex];
 
+  // Enemy
   if (e.img && e.img.complete) {
     ctx.save();
     const facingRight = (player.x - e.x) < 0;
@@ -100,7 +101,16 @@ function draw() {
     ctx.fillRect(e.x, e.y, e.w, e.h);
   }
 
-  // Cum
+  // Stun indicator
+  if (enemyStunned > 0) {
+    ctx.fillStyle = 'rgba(255,100,255,0.4)';
+    ctx.fillRect(e.x - 10, e.y - 10, e.w + 20, e.h + 20);
+    ctx.fillStyle = '#ff0';
+    ctx.font = 'bold 20px monospace';
+    ctx.fillText('JERKING...', e.x, e.y - 20);
+  }
+
+  // Cum particles
   ctx.fillStyle = '#fff';
   for (let p of particles) {
     ctx.globalAlpha = p.life / 50;
@@ -108,13 +118,21 @@ function draw() {
   }
   ctx.globalAlpha = 1;
 
-  // Flashes
+  // Hit flashes
   for (let h of hitFlashes) {
     ctx.strokeStyle = `rgba(255,220,100,${h.alpha})`;
     ctx.lineWidth = 8;
     ctx.beginPath();
     ctx.arc(h.x, h.y, h.radius, 0, Math.PI*2);
     ctx.stroke();
+  }
+
+  // Flash image overlay
+  if (showFlash && flashImg.complete) {
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const iw = 400, ih = 300;
+    ctx.drawImage(flashImg, (canvas.width - iw)/2, (canvas.height - ih)/2, iw, ih);
   }
 
   // HUD
@@ -155,7 +173,13 @@ function update() {
   if (player.meleeCd > 0) player.meleeCd--;
   if (player.specialCd > 0) player.specialCd--;
   if (player.semenCd > 0) player.semenCd--;
+  if (player.flashCd > 0) player.flashCd--;
   if (player.rage > 0) player.rage--;
+  if (enemyStunned > 0) enemyStunned--;
+  if (flashTimer > 0) {
+    flashTimer--;
+    if (flashTimer <= 0) showFlash = false;
+  }
 
   // SPACE - Punch
   if (keys[' '] && player.meleeCd === 0) {
@@ -163,7 +187,7 @@ function update() {
     if (Math.abs(player.x - e.x) < 170) e.health -= player.rage > 0 ? 22 : 15;
   }
 
-  // E - Knee Strike
+  // E - Knee
   if (keys['e'] && player.meleeCd === 0) {
     player.meleeCd = 18;
     if (Math.abs(player.x - e.x) < 130) e.health -= player.rage > 0 ? 35 : 25;
@@ -175,9 +199,9 @@ function update() {
     if (Math.abs(player.x - e.x) < 260) e.health -= player.rage > 0 ? 55 : 42;
   }
 
-  // R - Rage Mode
+  // R - Rage
   if (keys['r'] && player.rage === 0) {
-    player.rage = 180; // 3 seconds of rage
+    player.rage = 180;
   }
 
   // P - Jerk Off
@@ -199,6 +223,24 @@ function update() {
     }
   }
 
+  // F - FLASH ATTACK
+  if (keys['f'] && player.flashCd === 0 && enemyStunned <= 0) {
+    player.flashCd = 300; // long cooldown
+    showFlash = true;
+    flashTimer = 60; // show image for 1 second
+    enemyStunned = 300; // 5 seconds at 60fps
+
+    // Enemy starts busting while stunned
+    for (let i = 0; i < 15; i++) {
+      spawnCum(e.x + e.w/2, e.y + e.h/2, -4 + Math.random()*8, -6 + Math.random()*4);
+    }
+  }
+
+  // While stunned, enemy keeps slowly cumming
+  if (enemyStunned > 0 && enemyStunned % 20 === 0) {
+    spawnCum(e.x + e.w/2, e.y + e.h*0.6, -3 + Math.random()*6, -2 + Math.random()*3);
+  }
+
   // Update cum
   for (let i = particles.length-1; i >= 0; i--) {
     let p = particles[i];
@@ -206,7 +248,8 @@ function update() {
     p.y += p.vy;
     p.vy += 0.45;
     p.life--;
-    if (p.x > e.x && p.x < e.x + e.w && p.y > e.y && p.y < e.y + e.h && p.life > 8) {
+    if (p.x > e.x && p.x < e.x + e.w && p.y > e.y && p.y < e.y + e.h && p.life > 8 && enemyStunned <= 0) {
+      // only damage if not from the flash stun cum
       e.health -= player.rage > 0 ? 18 : 13.5;
       particles.splice(i, 1);
       triggerHitFlash(p.x, p.y);
@@ -220,20 +263,21 @@ function update() {
     if (hitFlashes[i].alpha <= 0) hitFlashes.splice(i, 1);
   }
 
-  // Enemy AI
-  if (e.health > 0) {
+  // Enemy AI (frozen while stunned)
+  if (e.health > 0 && enemyStunned <= 0) {
     const dx = player.x - e.x;
     if (Math.abs(dx) > 95) e.x += Math.sign(dx) * e.speed;
     if (Math.random() < 0.04) player.health -= 5.2;
   }
 
-  // Round end + FULL HEAL
+  // Round end + full heal
   if (e.health <= 0) {
     if (currentEnemyIndex < 2) {
       currentEnemyIndex++;
       round++;
-      player.health = player.maxHealth;   // ← FULL REFILL
+      player.health = player.maxHealth;
       particles = [];
+      enemyStunned = 0;
     } else {
       gameOver = true;
       winner = 'player';
