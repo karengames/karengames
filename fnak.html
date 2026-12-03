@@ -1,0 +1,2568 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Five Nights at Karen's</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+
+        :root {
+            --office-width: 165vw;
+            --power-color: #0f0;
+            --crt-green: #b8ffcb;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: 'VT323', monospace;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* --- CRT & Scanlines --- */
+        #scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: 
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.32) 50%), 
+                linear-gradient(90deg, rgba(255, 0, 0, 0.05), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.05));
+            background-size: 100% 4px, 4px 100%;
+            pointer-events: none;
+            z-index: 950;
+            opacity: 0.85;
+        }
+
+        #vignette {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            box-shadow: inset 0 0 130px 45px rgba(0,0,0,0.92);
+            pointer-events: none;
+            z-index: 940;
+        }
+
+        /* --- Main Menu --- */
+        #main-menu {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 5vh 6vw;
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        #menu-bg {
+            position: absolute;
+            top: -5%; right: -5%; width: 65%; height: 110%;
+            background-image: url('https://i.ibb.co/C3yjQmvQ/Whats-App-Image-2026-06-27-at-20-05-44.jpg');
+            background-size: cover;
+            background-position: center top;
+            filter: grayscale(0.75) contrast(1.45) brightness(0.55);
+            mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.9) 45%, #000 100%);
+            -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.9) 45%, #000 100%);
+            animation: menuTwitch 6s infinite;
+            z-index: 1;
+        }
+
+        @keyframes menuTwitch {
+            0%, 92%, 96%, 100% { transform: translate(0, 0) scale(1); filter: grayscale(0.75) contrast(1.45) brightness(0.55); }
+            93% { transform: translate(-8px, 3px) scale(1.03); filter: invert(0.8) contrast(2); }
+            94% { transform: translate(6px, -4px) scale(0.99); filter: grayscale(1) contrast(2.5) brightness(0.9); }
+            95% { transform: translate(-3px, 0) scale(1.01); }
+        }
+
+        .menu-header {
+            position: relative;
+            z-index: 10;
+        }
+
+        .menu-title {
+            font-size: clamp(3rem, 7vw, 5.8rem);
+            line-height: 0.92;
+            text-shadow: 3px 3px 0 #000, 0 0 20px rgba(255,0,0,0.3);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        .menu-subtitle {
+            font-size: 1.5rem;
+            color: #aaa;
+            margin-top: 8px;
+            letter-spacing: 1px;
+        }
+
+        .stars-row {
+            margin-top: 12px;
+            font-size: 2.2rem;
+            color: #ffd700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+            letter-spacing: 6px;
+        }
+
+        .menu-options {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .menu-btn {
+            background: transparent;
+            color: #ddd;
+            border: none;
+            font-family: inherit;
+            font-size: clamp(1.8rem, 3.5vw, 2.7rem);
+            cursor: pointer;
+            transition: transform 0.15s, color 0.15s;
+            text-shadow: 2px 2px 0 #000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .menu-btn:hover {
+            color: #fff;
+            transform: translateX(10px);
+        }
+
+        .menu-btn::before {
+            content: '>>';
+            opacity: 0;
+            color: #f33;
+            transition: opacity 0.15s;
+        }
+
+        .menu-btn:hover::before {
+            opacity: 1;
+        }
+
+        .menu-btn.disabled {
+            color: #555;
+            pointer-events: none;
+        }
+
+        /* Custom Night Panel */
+        #custom-night-panel {
+            display: none;
+            background: rgba(15, 15, 15, 0.92);
+            border: 2px solid #555;
+            padding: 16px 22px;
+            margin-top: 8px;
+            border-radius: 6px;
+            max-width: 380px;
+            box-shadow: 0 0 25px rgba(0,0,0,0.9);
+        }
+
+        .ai-slider-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            margin: 10px 0;
+            font-size: 1.6rem;
+        }
+
+        .ai-adj-btn {
+            background: #222;
+            color: #fff;
+            border: 1px solid #777;
+            width: 36px;
+            height: 36px;
+            font-family: inherit;
+            font-size: 1.8rem;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .ai-adj-btn:hover { background: #444; }
+
+        .menu-footer {
+            position: relative;
+            z-index: 10;
+            font-size: 1.25rem;
+            color: #888;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        /* --- Night Intro Screen --- */
+        #night-intro {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1100;
+            text-align: center;
+        }
+
+        #night-intro h2 {
+            font-size: 4rem;
+            letter-spacing: 4px;
+            margin-bottom: 10px;
+        }
+
+        #night-intro p {
+            font-size: 2.2rem;
+            color: #aaa;
+        }
+
+        /* --- Game HUD --- */
+        #game-ui {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 200;
+            display: none;
+        }
+
+        .hud-top-right {
+            position: absolute;
+            top: 18px; right: 25px;
+            text-align: right;
+            font-size: clamp(1.6rem, 3vw, 2.3rem);
+            text-shadow: 2px 2px 0 #000;
+            line-height: 1.1;
+        }
+
+        .hud-top-left {
+            position: absolute;
+            top: 18px; left: 25px;
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .hud-icon-btn {
+            background: rgba(20, 20, 20, 0.75);
+            border: 1px solid #666;
+            color: #ddd;
+            font-family: inherit;
+            font-size: 1.3rem;
+            padding: 5px 12px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        .hud-icon-btn:hover { background: rgba(60, 60, 60, 0.9); color: #fff; }
+
+        .hud-bottom-left {
+            position: absolute;
+            bottom: 18px; left: 25px;
+            font-size: clamp(1.5rem, 2.8vw, 2.1rem);
+            text-shadow: 2px 2px 0 #000;
+            line-height: 1.2;
+        }
+
+        .usage-bars {
+            display: inline-flex;
+            vertical-align: middle;
+            margin-left: 8px;
+            gap: 3px;
+        }
+        .usage-bar {
+            width: 14px; height: 22px;
+            background-color: #222;
+            border: 1px solid #444;
+        }
+        .usage-bar.active { background-color: #0f0; box-shadow: 0 0 6px #0f0; }
+        .usage-bar.active:nth-child(3) { background-color: #ff0; box-shadow: 0 0 6px #ff0; }
+        .usage-bar.active:nth-child(4) { background-color: #f60; box-shadow: 0 0 6px #f60; }
+        .usage-bar.active:nth-child(5) { background-color: #f00; box-shadow: 0 0 8px #f00; }
+
+        /* Phone Call Subtitles */
+        #phone-call-box {
+            position: absolute;
+            top: 75px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(640px, 90vw);
+            background: rgba(10, 15, 12, 0.88);
+            border: 1px solid #4a7c59;
+            padding: 10px 16px;
+            border-radius: 6px;
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            pointer-events: auto;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.85);
+        }
+
+        .phone-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #6eff9c;
+            font-size: 1.3rem;
+        }
+
+        #phone-subtitle {
+            font-size: 1.45rem;
+            color: #e8f5e9;
+            line-height: 1.25;
+        }
+
+        /* Camera Toggle Bar */
+        #camera-toggle {
+            position: absolute;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(420px, 52vw);
+            height: 44px;
+            background: rgba(255, 255, 255, 0.14);
+            border: 2px solid rgba(255, 255, 255, 0.55);
+            border-radius: 6px;
+            color: #fff;
+            text-align: center;
+            line-height: 40px;
+            font-size: 1.55rem;
+            letter-spacing: 2px;
+            cursor: pointer;
+            pointer-events: auto;
+            transition: background 0.15s, transform 0.1s;
+            backdrop-filter: blur(2px);
+        }
+
+        #camera-toggle:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateX(-50%) scale(1.02);
+        }
+
+        /* --- 3D-Feel Panning Office --- */
+        #office-container {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: none;
+            overflow: hidden;
+            background: #050505;
+        }
+
+        #office-pan {
+            position: absolute;
+            top: -3%;
+            left: 0;
+            width: var(--office-width);
+            height: 106%;
+            background-color: #141414;
+            /* Rich grungy tiled wall + checkerboard floor perspective */
+            background-image:
+                radial-gradient(ellipse at 50% 42%, rgba(55, 52, 46, 0.65) 0%, rgba(10, 10, 10, 0.96) 72%),
+                repeating-linear-gradient(0deg, rgba(0,0,0,0.35) 0px, rgba(0,0,0,0.35) 2px, transparent 2px, transparent 48px),
+                repeating-linear-gradient(90deg, rgba(0,0,0,0.35) 0px, rgba(0,0,0,0.35) 2px, transparent 2px, transparent 48px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            will-change: transform;
+        }
+
+        /* Office Floor */
+        .office-floor {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 22%;
+            background-image: repeating-conic-gradient(#1a1a1a 0% 25%, #0d0d0d 0% 50%);
+            background-size: 60px 60px;
+            border-top: 6px solid #080808;
+            z-index: 1;
+        }
+
+        /* Hanging Wires */
+        .wires-cluster {
+            position: absolute;
+            top: 0;
+            width: 180px;
+            height: 140px;
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        /* Wall Posters */
+        .wall-poster {
+            position: absolute;
+            top: 18%;
+            background: #23201c;
+            border: 4px solid #111;
+            box-shadow: 4px 6px 15px rgba(0,0,0,0.85);
+            padding: 10px;
+            text-align: center;
+            z-index: 3;
+        }
+
+        #poster-rules {
+            left: 34vw;
+            width: 155px;
+            transform: rotate(-1.5deg);
+            font-size: 1.05rem;
+            color: #d4cbb8;
+        }
+
+        #poster-karen {
+            right: 34vw;
+            width: 150px;
+            transform: rotate(2deg);
+            cursor: pointer;
+            pointer-events: auto;
+        }
+
+        #poster-karen img {
+            width: 100%;
+            height: 115px;
+            object-fit: cover;
+            filter: sepia(0.4) contrast(1.2);
+            border: 1px solid #000;
+        }
+
+        /* --- Doors & Controls --- */
+        .door-area {
+            position: relative;
+            width: 30vw;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            z-index: 3;
+        }
+
+        .door-frame {
+            position: absolute;
+            width: 17vw;
+            height: 74%;
+            bottom: 12%;
+            background: #060606;
+            border: 16px solid #1e1e1e;
+            border-bottom: none;
+            overflow: hidden;
+            box-shadow: inset 0 0 60px #000, 0 0 25px rgba(0,0,0,0.9);
+        }
+
+        .left-door-frame { left: 4vw; }
+        .right-door-frame { right: 4vw; }
+
+        /* Heavy Industrial Blast Door */
+        .door {
+            position: absolute;
+            top: -102%;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #2d3033 0%, #484c52 50%, #26292c 100%);
+            border-bottom: 14px solid #d4a017;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.85);
+            transition: top 0.22s cubic-bezier(0.25, 0.9, 0.35, 1);
+            z-index: 6;
+        }
+
+        /* Hazard stripes at bottom of door */
+        .door::after {
+            content: '';
+            position: absolute;
+            bottom: -14px;
+            left: 0;
+            width: 100%;
+            height: 14px;
+            background: repeating-linear-gradient(
+                -45deg,
+                #d4a017,
+                #d4a017 12px,
+                #181818 12px,
+                #181818 24px
+            );
+        }
+
+        /* Horizontal metal ribs on door */
+        .door::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: repeating-linear-gradient(
+                0deg,
+                transparent 0px,
+                transparent 52px,
+                rgba(0,0,0,0.55) 52px,
+                rgba(255,255,255,0.08) 56px,
+                rgba(0,0,0,0.55) 60px
+            );
+        }
+
+        .door.closed {
+            top: 0;
+        }
+
+        /* Control Button Panels */
+        .button-panel {
+            position: absolute;
+            width: 58px;
+            height: 155px;
+            background: linear-gradient(180deg, #2b2b2b, #1a1a1a);
+            border: 3px solid #0d0d0d;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+            padding: 10px 4px;
+            box-shadow: 6px 8px 20px rgba(0,0,0,0.9);
+            z-index: 10;
+        }
+
+        .left-panel { left: 22.5vw; }
+        .right-panel { right: 22.5vw; }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .btn-label {
+            font-size: 0.95rem;
+            color: #aaa;
+            letter-spacing: 1px;
+        }
+
+        .control-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 6px;
+            border: 2px solid #000;
+            cursor: pointer;
+            box-shadow: inset 2px 2px 5px rgba(255,255,255,0.25), 2px 2px 4px #000;
+            pointer-events: auto;
+            transition: transform 0.08s;
+        }
+
+        .control-btn:active { transform: scale(0.92); }
+
+        .btn-door { background: #5a1212; }
+        .btn-door.active { background: #ff2a2a; box-shadow: 0 0 14px #ff2a2a, inset 0 0 8px #fff; }
+        .btn-light { background: #4a4a52; }
+        .btn-light.active { background: #e8f4ff; box-shadow: 0 0 14px #b8dcff, inset 0 0 8px #fff; }
+
+        /* Hallway Light & Karen */
+        .hallway-light {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0; left: 0;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .hallway-light.on {
+            opacity: 1;
+            background: radial-gradient(ellipse at 50% 45%, rgba(235, 240, 210, 0.72) 0%, rgba(90, 95, 75, 0.25) 55%, rgba(0,0,0,0.95) 95%);
+            animation: lightFlicker 0.18s infinite alternate;
+        }
+
+        @keyframes lightFlicker {
+            0% { opacity: 0.92; }
+            50% { opacity: 1; }
+            100% { opacity: 0.86; }
+        }
+
+        .hallway-karen {
+            position: absolute;
+            bottom: 0;
+            width: 92%;
+            height: 86%;
+            left: 4%;
+            background-image: url('https://i.ibb.co/C3yjQmvQ/Whats-App-Image-2026-06-27-at-20-05-44.jpg');
+            background-size: cover;
+            background-position: center top;
+            filter: grayscale(0.45) contrast(1.6) brightness(0.8);
+            mask-image: linear-gradient(to top, #000 65%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to top, #000 65%, transparent 100%);
+            opacity: 0;
+            z-index: 3;
+            transform-origin: bottom center;
+            animation: karenLoom 1.4s ease-in-out infinite alternate;
+        }
+
+        @keyframes karenLoom {
+            0% { transform: scale(1) translateY(0); }
+            100% { transform: scale(1.03) translateY(-4px); }
+        }
+
+        /* --- Office Desk & Props --- */
+        #desk {
+            position: absolute;
+            bottom: -3%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 64vw;
+            height: 36%;
+            background: linear-gradient(to bottom, #3b2d22 0%, #241a13 35%, #120c08 100%);
+            border-top: 12px solid #4a382b;
+            border-radius: 8px 8px 0 0;
+            z-index: 8;
+            box-shadow: 0 -22px 55px rgba(0,0,0,0.92);
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            padding: 0 4vw;
+        }
+
+        /* Monitor Stack on Left of Desk */
+        .desk-monitors {
+            position: relative;
+            top: -85px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .crt-prop {
+            width: 115px;
+            height: 85px;
+            background: #1b1d1e;
+            border: 8px solid #2e3133;
+            border-radius: 8px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.9);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .crt-prop::after {
+            content: 'BEVEILIGING';
+            position: absolute;
+            top: 8px; left: 8px;
+            font-size: 0.9rem;
+            color: #2f8;
+            opacity: 0.7;
+        }
+
+        .crt-led {
+            position: absolute;
+            bottom: 4px; right: 8px;
+            width: 7px; height: 7px;
+            background: #0f0;
+            border-radius: 50%;
+            animation: blink 1.5s infinite;
+        }
+
+        /* Oscillating Desk Fan */
+        #fan {
+            position: relative;
+            top: -92px;
+            width: 92px;
+            height: 92px;
+            background: radial-gradient(circle, #2a2a2a, #111);
+            border-radius: 50%;
+            border: 5px solid #181818;
+            box-shadow: 0 12px 24px rgba(0,0,0,0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #fan::after {
+            content: '';
+            position: absolute;
+            bottom: -18px;
+            width: 44px;
+            height: 18px;
+            background: #181818;
+            border-radius: 4px;
+        }
+        #fan-blades {
+            width: 84%;
+            height: 84%;
+            position: relative;
+            animation: spin 0.14s linear infinite;
+        }
+        #fan.off #fan-blades {
+            animation-play-state: paused;
+        }
+        .blade {
+            position: absolute;
+            top: 8%; left: 43%;
+            width: 14%; height: 42%;
+            background: #555;
+            border-radius: 4px;
+            transform-origin: 50% 100%;
+        }
+        .blade:nth-child(2) { transform: rotate(120deg); }
+        .blade:nth-child(3) { transform: rotate(240deg); }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* Desk Props: Nameplate & Coffee Cup */
+        .desk-right-props {
+            position: relative;
+            top: -42px;
+            display: flex;
+            align-items: flex-end;
+            gap: 18px;
+        }
+
+        .nameplate {
+            background: linear-gradient(180deg, #b8943e, #7a5c18);
+            color: #111;
+            padding: 4px 14px;
+            font-size: 1.25rem;
+            font-weight: bold;
+            border: 2px solid #3a2a08;
+            border-radius: 3px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.8);
+            letter-spacing: 1px;
+        }
+
+        .coffee-cup {
+            width: 34px;
+            height: 44px;
+            background: linear-gradient(90deg, #d8d4cc, #f5f2eb, #b5b0a6);
+            border-top: 5px solid #333;
+            border-radius: 2px 2px 6px 6px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.85);
+            position: relative;
+        }
+        .coffee-cup::after {
+            content: 'KOFFIE';
+            position: absolute;
+            top: 14px; left: 3px;
+            font-size: 0.75rem;
+            color: #421;
+            font-weight: bold;
+        }
+
+        /* --- Security Camera System --- */
+        #camera-system {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 150;
+            transition: top 0.32s cubic-bezier(0.18, 0.85, 0.25, 1);
+            overflow: hidden;
+        }
+
+        #camera-system.open { top: 0; }
+
+        canvas#camera-canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        canvas#static-noise {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.16;
+            pointer-events: none;
+            z-index: 155;
+        }
+
+        .cam-hud {
+            position: absolute;
+            top: 68px; left: 28px;
+            z-index: 160;
+            text-shadow: 2px 2px 0 #000;
+            pointer-events: none;
+        }
+
+        .cam-title-row {
+            font-size: clamp(1.8rem, 3.5vw, 2.7rem);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .cam-dot {
+            display: inline-block;
+            width: 16px; height: 16px;
+            background: #f00;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #f00;
+            animation: blink 1s infinite;
+        }
+        @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+        #cam-status-msg {
+            font-size: 1.4rem;
+            color: #9effb5;
+            margin-top: 4px;
+        }
+
+        /* Audio Lure Button on Camera */
+        #audio-lure-btn {
+            position: absolute;
+            bottom: 75px;
+            left: 28px;
+            z-index: 165;
+            background: rgba(15, 35, 20, 0.85);
+            border: 2px solid #4aff7a;
+            color: #4aff7a;
+            font-family: inherit;
+            font-size: 1.45rem;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            pointer-events: auto;
+            box-shadow: 0 0 15px rgba(0, 255, 100, 0.25);
+            transition: all 0.15s;
+        }
+
+        #audio-lure-btn:hover:not(:disabled) {
+            background: #4aff7a;
+            color: #000;
+        }
+
+        #audio-lure-btn:disabled {
+            border-color: #555;
+            color: #666;
+            background: rgba(20,20,20,0.7);
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* Interactive Facility Map */
+        #map {
+            position: absolute;
+            bottom: 68px; right: 28px;
+            width: min(330px, 44vw);
+            height: min(310px, 42vh);
+            border: 2px solid rgba(255,255,255,0.75);
+            background: rgba(0, 10, 4, 0.78);
+            border-radius: 6px;
+            z-index: 165;
+            pointer-events: auto;
+            box-shadow: 0 0 25px rgba(0,0,0,0.9);
+        }
+
+        /* Map Connecting Lines (SVG) */
+        #map-lines {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+        }
+
+        .map-room {
+            position: absolute;
+            border: 1.5px solid #ccc;
+            background: rgba(20, 25, 22, 0.9);
+            color: #fff;
+            font-family: inherit;
+            font-size: clamp(0.95rem, 1.8vw, 1.2rem);
+            cursor: pointer;
+            border-radius: 3px;
+            transition: background 0.15s, transform 0.1s;
+            z-index: 2;
+        }
+
+        .map-room:hover {
+            border-color: #fff;
+            background: rgba(60, 80, 65, 0.95);
+        }
+
+        .map-room.active {
+            background: #28e056;
+            color: #000;
+            font-weight: bold;
+            border-color: #fff;
+            box-shadow: 0 0 10px #28e056;
+        }
+
+        .map-you {
+            position: absolute;
+            bottom: 4%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: #fff;
+            padding: 2px 12px;
+            border: 2px solid #fff;
+            font-weight: bold;
+            font-size: 1.15rem;
+            border-radius: 3px;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* Map Room Positions */
+        #cam-1a { top: 6%;  left: 39%; width: 22%; height: 12%; }
+        #cam-1b { top: 24%; left: 34%; width: 32%; height: 15%; }
+        #cam-1c { top: 44%; left: 16%; width: 18%; height: 13%; }
+        #cam-5  { top: 26%; left: 6%;  width: 16%; height: 13%; }
+        #cam-2a { top: 62%; left: 26%; width: 16%; height: 14%; }
+        #cam-2b { top: 80%; left: 26%; width: 16%; height: 12%; }
+        #cam-3  { top: 64%; left: 6%;  width: 15%; height: 13%; }
+        #cam-4a { top: 62%; left: 58%; width: 16%; height: 14%; }
+        #cam-4b { top: 80%; left: 58%; width: 16%; height: 12%; }
+        #cam-6  { top: 44%; left: 74%; width: 20%; height: 14%; }
+
+        /* --- Power Outage Layer --- */
+        #power-out-layer {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.94);
+            z-index: 800;
+            display: none;
+            pointer-events: none;
+        }
+
+        #power-out-eyes {
+            position: absolute;
+            top: 38%;
+            left: 17%;
+            display: flex;
+            gap: 28px;
+            opacity: 0;
+        }
+
+        .glowing-eye {
+            width: 14px;
+            height: 14px;
+            background: #e6f7ff;
+            border-radius: 50%;
+            box-shadow: 0 0 18px 6px #70d6ff, 0 0 35px 12px rgba(112, 214, 255, 0.5);
+        }
+
+        /* --- Jumpscare Layer --- */
+        #jumpscare-layer {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 9999;
+            display: none;
+            background-color: #000;
+            background-image: url('https://i.ibb.co/C3yjQmvQ/Whats-App-Image-2026-06-27-at-20-05-44.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .shake-violent {
+            animation: shakeViolent 0.08s infinite;
+        }
+
+        @keyframes shakeViolent {
+            0%   { transform: translate(0, 0) scale(1.18) rotate(0deg); filter: contrast(1.6) brightness(1.1); }
+            25%  { transform: translate(24px, -22px) scale(1.24) rotate(-2deg); filter: invert(0.15) contrast(2); }
+            50%  { transform: translate(-24px, 20px) scale(1.15) rotate(2deg); filter: contrast(1.8); }
+            75%  { transform: translate(20px, 24px) scale(1.26) rotate(-1.5deg); filter: hue-rotate(-20deg) contrast(2.2); }
+            100% { transform: translate(-20px, -24px) scale(1.2) rotate(1.5deg); }
+        }
+
+        .screen-bang {
+            animation: screenBang 0.35s ease-out;
+        }
+
+        @keyframes screenBang {
+            0% { transform: translate(0, 0); }
+            20% { transform: translate(-14px, 10px); }
+            40% { transform: translate(14px, -8px); }
+            60% { transform: translate(-8px, -6px); }
+            80% { transform: translate(8px, 6px); }
+            100% { transform: translate(0, 0); }
+        }
+
+        /* --- 6 AM Win & Game Over Screens --- */
+        #win-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            color: #fff;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            text-align: center;
+        }
+
+        #win-clock {
+            font-size: clamp(4.5rem, 10vw, 8rem);
+            letter-spacing: 6px;
+            text-shadow: 0 0 25px rgba(255, 255, 255, 0.6);
+        }
+
+        #win-subtext {
+            font-size: 2.2rem;
+            color: #4aff7a;
+            margin-top: 15px;
+            opacity: 0;
+            transition: opacity 1s;
+        }
+
+        #end-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            color: #fff;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            gap: 25px;
+            z-index: 10000;
+            text-align: center;
+            padding: 20px;
+        }
+
+        #end-title {
+            font-size: clamp(2.8rem, 6vw, 4.8rem);
+            color: #ff2a2a;
+            text-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+        }
+
+        #end-reason {
+            font-size: 1.8rem;
+            color: #bbb;
+            max-width: 600px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main Menu -->
+    <div id="main-menu">
+        <div id="menu-bg"></div>
+        
+        <div class="menu-header">
+            <div class="menu-title">Five Nights<br>at Karen's</div>
+            <div class="menu-subtitle">Klantenservice Nachtdienst • Overleef tot 06:00</div>
+            <div class="stars-row" id="menu-stars"></div>
+        </div>
+
+        <div class="menu-options">
+            <button class="menu-btn" id="btn-new-game">Nieuw Spel (Nacht 1)</button>
+            <button class="menu-btn" id="btn-continue">Doorgaan (Nacht <span id="saved-night-num">1</span>)</button>
+            <button class="menu-btn" id="btn-custom-toggle">Aangepaste Nacht (AI)</button>
+            
+            <div id="custom-night-panel">
+                <div style="font-size: 1.4rem; color: #ff6b6b;">KAREN AI-NIVEAU (0 - 20)</div>
+                <div class="ai-slider-row">
+                    <span>Agressie:</span>
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <button class="ai-adj-btn" id="ai-dec">-</button>
+                        <span id="custom-ai-val" style="min-width:32px; text-align:center; font-size:2rem;">10</span>
+                        <button class="ai-adj-btn" id="ai-inc">+</button>
+                    </div>
+                </div>
+                <button class="menu-btn" id="btn-start-custom" style="font-size:1.9rem; color:#4aff7a;">Start Aangepaste Nacht</button>
+            </div>
+        </div>
+
+        <div class="menu-footer">
+            <span>Besturing: Muis/Touch om te kijken • [Q/W] Links Deur/Licht • [E/R] Rechts Licht/Deur • [Spatie] Camera</span>
+            <span>Waarschuwing: Flitsende beelden & harde geluiden</span>
+        </div>
+    </div>
+
+    <!-- Night Intro Screen -->
+    <div id="night-intro">
+        <h2 id="intro-night-title">NACHT 1</h2>
+        <p>12:00 AM</p>
+    </div>
+
+    <!-- Game HUD Overlay -->
+    <div id="game-ui">
+        <div class="hud-top-left">
+            <button class="hud-icon-btn" id="mute-btn">Geluid: AAN</button>
+        </div>
+
+        <div class="hud-top-right">
+            <div id="night-display">Nacht 1</div>
+            <div id="time-display" style="font-size: 2.5rem; font-weight: bold;">12 AM</div>
+        </div>
+
+        <!-- Phone Guy Call Subtitle Box -->
+        <div id="phone-call-box">
+            <div class="phone-header">
+                <span>📞 INKOMENDE OPROEP: VORIGE NACHTWAKER</span>
+                <button class="hud-icon-btn" id="hangup-btn" style="padding: 2px 10px; font-size: 1.1rem;">Ophangen</button>
+            </div>
+            <div id="phone-subtitle">...</div>
+        </div>
+
+        <div class="hud-bottom-left">
+            Stroom over: <span id="power-display">100</span>%<br>
+            Verbruik: <div class="usage-bars" id="usage-display"></div>
+        </div>
+
+        <div id="camera-toggle">[ CAMERA PANEEL ]</div>
+    </div>
+
+    <!-- 3D-Feel Panning Office -->
+    <div id="office-container">
+        <div id="office-pan">
+            <div class="office-floor"></div>
+
+            <!-- Decorative Hanging Wires -->
+            <svg class="wires-cluster" style="left: 29vw;" viewBox="0 0 180 140">
+                <path d="M20,0 Q35,85 15,130" stroke="#111" stroke-width="4" fill="none"/>
+                <path d="M45,0 Q25,65 55,115" stroke="#311" stroke-width="3" fill="none"/>
+                <path d="M70,0 Q90,75 65,135" stroke="#132" stroke-width="3" fill="none"/>
+            </svg>
+            <svg class="wires-cluster" style="right: 29vw;" viewBox="0 0 180 140">
+                <path d="M110,0 Q95,80 125,125" stroke="#111" stroke-width="4" fill="none"/>
+                <path d="M140,0 Q160,60 130,110" stroke="#223" stroke-width="3" fill="none"/>
+            </svg>
+
+            <!-- Wall Posters -->
+            <div class="wall-poster" id="poster-rules">
+                <div style="color:#ff5555; font-size:1.3rem; border-bottom:1px solid #555; margin-bottom:4px;">HUISREGELS</div>
+                <div>1. De klant is NIET altijd koning.</div>
+                <div>2. Roep de manager niet.</div>
+                <div>3. Sluit de deuren bij oogcontact.</div>
+            </div>
+
+            <div class="wall-poster" id="poster-karen" title="Klik niet op haar neus...">
+                <img src="https://i.ibb.co/C3yjQmvQ/Whats-App-Image-2026-06-27-at-20-05-44.jpg" alt="Klant van de Maand">
+                <div style="font-size:1rem; color:#ffd700; margin-top:4px;">KLANT VAN DE MAAND</div>
+            </div>
+
+            <!-- Left Door Area -->
+            <div class="door-area">
+                <div class="button-panel left-panel">
+                    <div class="btn-group">
+                        <div class="control-btn btn-door" id="btn-door-left"></div>
+                        <span class="btn-label">DEUR</span>
+                    </div>
+                    <div class="btn-group">
+                        <div class="control-btn btn-light" id="btn-light-left"></div>
+                        <span class="btn-label">LICHT</span>
+                    </div>
+                </div>
+                <div class="door-frame left-door-frame">
+                    <div class="hallway-light" id="light-left">
+                        <div class="hallway-karen" id="karen-left"></div>
+                    </div>
+                    <div class="door" id="door-left"></div>
+                </div>
+            </div>
+
+            <!-- Security Desk -->
+            <div id="desk">
+                <div class="desk-monitors">
+                    <div class="crt-prop"><div class="crt-led"></div></div>
+                </div>
+
+                <div id="fan">
+                    <div id="fan-blades">
+                        <div class="blade"></div>
+                        <div class="blade"></div>
+                        <div class="blade"></div>
+                    </div>
+                </div>
+
+                <div class="desk-right-props">
+                    <div class="nameplate">MANAGER</div>
+                    <div class="coffee-cup"></div>
+                </div>
+            </div>
+
+            <!-- Right Door Area -->
+            <div class="door-area">
+                <div class="door-frame right-door-frame">
+                    <div class="hallway-light" id="light-right">
+                        <div class="hallway-karen" id="karen-right"></div>
+                    </div>
+                    <div class="door" id="door-right"></div>
+                </div>
+                <div class="button-panel right-panel">
+                    <div class="btn-group">
+                        <div class="control-btn btn-door" id="btn-door-right"></div>
+                        <span class="btn-label">DEUR</span>
+                    </div>
+                    <div class="btn-group">
+                        <div class="control-btn btn-light" id="btn-light-right"></div>
+                        <span class="btn-label">LICHT</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Security Camera System -->
+    <div id="camera-system">
+        <canvas id="camera-canvas"></canvas>
+        <canvas id="static-noise"></canvas>
+        
+        <div class="cam-hud">
+            <div class="cam-title-row">
+                <span class="cam-dot"></span>
+                <span id="cam-name">CAM 1A - HOOFDPODIUM</span>
+            </div>
+            <div id="cam-status-msg">SIGNAAL STABIEL</div>
+        </div>
+
+        <button id="audio-lure-btn">🔊 OMROEP: "MANAGER NAAR DEZE KASSA"</button>
+        
+        <div id="map">
+            <svg id="map-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <!-- Corridor connections -->
+                <line x1="50" y1="18" x2="50" y2="24" stroke="#666" stroke-width="1.5"/>
+                <line x1="34" y1="32" x2="22" y2="32" stroke="#666" stroke-width="1.5"/>
+                <line x1="34" y1="39" x2="26" y2="44" stroke="#666" stroke-width="1.5"/>
+                <line x1="66" y1="39" x2="78" y2="44" stroke="#666" stroke-width="1.5"/>
+                <line x1="40" y1="39" x2="34" y2="62" stroke="#666" stroke-width="1.5"/>
+                <line x1="60" y1="39" x2="66" y2="62" stroke="#666" stroke-width="1.5"/>
+                <line x1="26" y1="69" x2="21" y2="69" stroke="#666" stroke-width="1.5"/>
+                <line x1="34" y1="76" x2="34" y2="80" stroke="#666" stroke-width="1.5"/>
+                <line x1="66" y1="76" x2="66" y2="80" stroke="#666" stroke-width="1.5"/>
+                <line x1="42" y1="88" x2="46" y2="91" stroke="#666" stroke-width="1.5"/>
+                <line x1="58" y1="88" x2="54" y2="91" stroke="#666" stroke-width="1.5"/>
+            </svg>
+
+            <button class="map-room active" id="cam-1a">1A</button>
+            <button class="map-room" id="cam-1b">1B</button>
+            <button class="map-room" id="cam-1c">1C</button>
+            <button class="map-room" id="cam-5">5</button>
+            <button class="map-room" id="cam-2a">2A</button>
+            <button class="map-room" id="cam-2b">2B</button>
+            <button class="map-room" id="cam-3">3</button>
+            <button class="map-room" id="cam-4a">4A</button>
+            <button class="map-room" id="cam-4b">4B</button>
+            <button class="map-room" id="cam-6">6</button>
+            <div class="map-you">JIJ</div>
+        </div>
+    </div>
+
+    <!-- Overlays -->
+    <div id="power-out-layer">
+        <div id="power-out-eyes">
+            <div class="glowing-eye"></div>
+            <div class="glowing-eye"></div>
+        </div>
+    </div>
+    <div id="jumpscare-layer"></div>
+    <div id="vignette"></div>
+    <div id="scanlines"></div>
+
+    <!-- 6 AM Win Transition -->
+    <div id="win-screen">
+        <div id="win-clock">5:59 AM</div>
+        <div id="win-subtext">JE HEBT DE DIENST OVERLEEFD!</div>
+    </div>
+
+    <!-- Game Over / Final Victory Screen -->
+    <div id="end-screen">
+        <h1 id="end-title">KAREN HEEFT JE GEVONDEN</h1>
+        <p id="end-reason">Ze eiste een volledige terugbetaling... van je ziel.</p>
+        <button class="menu-btn" onclick="location.reload()" style="pointer-events: auto; margin-top: 15px;">Terug naar Hoofdmenu</button>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. AUDIO ENGINE (100% Web Audio API Synthesized Sound Effects & Music)
+           ========================================================================== */
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let actx = null;
+        let masterGain = null;
+        let ambientOsc = null;
+        let ambientGain = null;
+        let isMuted = false;
+
+        function initAudio() {
+            if (!actx) {
+                actx = new AudioContext();
+                masterGain = actx.createGain();
+                masterGain.gain.value = 0.85;
+                masterGain.connect(actx.destination);
+            }
+            if (actx.state === 'suspended') {
+                actx.resume();
+            }
+        }
+
+        function startAmbientHum() {
+            if (!actx || ambientOsc) return;
+            ambientOsc = actx.createOscillator();
+            ambientGain = actx.createGain();
+            ambientOsc.type = 'sawtooth';
+            ambientOsc.frequency.value = 54; // Low electrical/fan hum
+
+            const filter = actx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 115;
+
+            ambientGain.gain.value = 0.08;
+            ambientOsc.connect(filter);
+            filter.connect(ambientGain);
+            ambientGain.connect(masterGain);
+            ambientOsc.start();
+        }
+
+        function stopAmbientHum() {
+            if (ambientOsc) {
+                try { ambientOsc.stop(); } catch (e) {}
+                ambientOsc = null;
+            }
+        }
+
+        function playBeep(freq = 520, dur = 0.09, type = 'square', vol = 0.12) {
+            if (!actx || isMuted) return;
+            const osc = actx.createOscillator();
+            const gain = actx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, actx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(freq * 0.4, actx.currentTime + dur);
+            gain.gain.setValueAtTime(vol, actx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+            osc.connect(gain);
+            gain.connect(masterGain);
+            osc.start();
+            osc.stop(actx.currentTime + dur);
+        }
+
+        function playNoseHonk() {
+            if (!actx || isMuted) return;
+            const osc = actx.createOscillator();
+            const gain = actx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(680, actx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(420, actx.currentTime + 0.14);
+            gain.gain.setValueAtTime(0.28, actx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.15);
+            osc.connect(gain);
+            gain.connect(masterGain);
+            osc.start();
+            osc.stop(actx.currentTime + 0.15);
+        }
+
+        function playDoorSlam() {
+            if (!actx || isMuted) return;
+            // Heavy metallic thud + noise burst
+            const osc = actx.createOscillator();
+            const gain = actx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(140, actx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(28, actx.currentTime + 0.35);
+            gain.gain.setValueAtTime(0.55, actx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.36);
+            osc.connect(gain);
+            gain.connect(masterGain);
+            osc.start();
+            osc.stop(actx.currentTime + 0.36);
+
+            // Metallic clang overtone
+            const clang = actx.createOscillator();
+            const cGain = actx.createGain();
+            clang.type = 'square';
+            clang.frequency.setValueAtTime(220, actx.currentTime);
+            clang.frequency.exponentialRampToValueAtTime(65, actx.currentTime + 0.18);
+            cGain.gain.setValueAtTime(0.18, actx.currentTime);
+            cGain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.18);
+            clang.connect(cGain);
+            cGain.connect(masterGain);
+            clang.start();
+            clang.stop(actx.currentTime + 0.18);
+        }
+
+        function playCameraFlip(opening) {
+            if (!actx || isMuted) return;
+            const osc = actx.createOscillator();
+            const gain = actx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(opening ? 180 : 380, actx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(opening ? 420 : 140, actx.currentTime + 0.18);
+            gain.gain.setValueAtTime(0.14, actx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.18);
+            osc.connect(gain);
+            gain.connect(masterGain);
+            osc.start();
+            osc.stop(actx.currentTime + 0.18);
+        }
+
+        function playFootsteps(panDir = 0) {
+            // panDir: -1 (left), 0 (center), 1 (right)
+            if (!actx || isMuted) return;
+            const panner = actx.createStereoPanner ? actx.createStereoPanner() : null;
+            if (panner) {
+                panner.pan.value = panDir;
+                panner.connect(masterGain);
+            }
+            const dest = panner || masterGain;
+
+            for (let i = 0; i < 3; i++) {
+                const startT = actx.currentTime + i * 0.28;
+                const osc = actx.createOscillator();
+                const gain = actx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(95 - i * 8, startT);
+                osc.frequency.exponentialRampToValueAtTime(32, startT + 0.16);
+                gain.gain.setValueAtTime(0.32, startT);
+                gain.gain.exponentialRampToValueAtTime(0.001, startT + 0.17);
+                osc.connect(gain);
+                gain.connect(dest);
+                osc.start(startT);
+                osc.stop(startT + 0.18);
+            }
+        }
+
+        function playDoorBanging(panDir = 0) {
+            if (!actx || isMuted) return;
+            const panner = actx.createStereoPanner ? actx.createStereoPanner() : null;
+            if (panner) {
+                panner.pan.value = panDir;
+                panner.connect(masterGain);
+            }
+            const dest = panner || masterGain;
+
+            for (let i = 0; i < 4; i++) {
+                const startT = actx.currentTime + i * 0.16;
+                const osc = actx.createOscillator();
+                const gain = actx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(130, startT);
+                osc.frequency.exponentialRampToValueAtTime(25, startT + 0.14);
+                gain.gain.setValueAtTime(0.65, startT);
+                gain.gain.exponentialRampToValueAtTime(0.001, startT + 0.15);
+                osc.connect(gain);
+                gain.connect(dest);
+                osc.start(startT);
+                osc.stop(startT + 0.15);
+            }
+        }
+
+        function playAudioLureChime() {
+            if (!actx || isMuted) return;
+            // Classic supermarket PA "Ding-Dong" chime
+            const notes = [659.25, 523.25]; // E5 -> C5
+            notes.forEach((freq, idx) => {
+                const t = actx.currentTime + idx * 0.35;
+                const osc = actx.createOscillator();
+                const gain = actx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, t);
+                gain.gain.setValueAtTime(0.25, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+                osc.connect(gain);
+                gain.connect(masterGain);
+                osc.start(t);
+                osc.stop(t + 0.65);
+            });
+        }
+
+        function playPowerDownSound() {
+            if (!actx || isMuted) return;
+            const osc = actx.createOscillator();
+            const gain = actx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(260, actx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(24, actx.currentTime + 1.8);
+            gain.gain.setValueAtTime(0.35, actx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 1.85);
+            osc.connect(gain);
+            gain.connect(masterGain);
+            osc.start();
+            osc.stop(actx.currentTime + 1.85);
+        }
+
+        let musicBoxTimer = null;
+        function startKarenMusicBox() {
+            if (!actx) return;
+            // Eerie music box melody (Toreador-inspired creepy intervals)
+            const melody = [
+                329.63, 392.00, 329.63, 293.66, 261.63, 293.66, 329.63, 261.63,
+                293.66, 329.63, 349.23, 293.66, 246.94, 293.66, 261.63, 196.00
+            ];
+            let step = 0;
+            musicBoxTimer = setInterval(() => {
+                if (!actx || isMuted || !GAME.powerOut || GAME.isDead) return;
+                const freq = melody[step % melody.length];
+                const osc = actx.createOscillator();
+                const gain = actx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq * 2, actx.currentTime);
+                gain.gain.setValueAtTime(0.18, actx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.45);
+                osc.connect(gain);
+                gain.connect(masterGain);
+                osc.start();
+                osc.stop(actx.currentTime + 0.46);
+                step++;
+            }, 380);
+        }
+
+        function stopKarenMusicBox() {
+            if (musicBoxTimer) {
+                clearInterval(musicBoxTimer);
+                musicBoxTimer = null;
+            }
+        }
+
+        function playJumpscareSound() {
+            if (!actx || isMuted) return;
+            const duration = 2.1;
+            const osc1 = actx.createOscillator();
+            const osc2 = actx.createOscillator();
+            const osc3 = actx.createOscillator();
+            const gain = actx.createGain();
+
+            osc1.type = 'sawtooth';
+            osc2.type = 'square';
+            osc3.type = 'sawtooth';
+
+            osc1.frequency.setValueAtTime(880, actx.currentTime);
+            osc1.frequency.linearRampToValueAtTime(210, actx.currentTime + duration);
+
+            osc2.frequency.setValueAtTime(1320, actx.currentTime);
+            osc2.frequency.linearRampToValueAtTime(340, actx.currentTime + duration);
+
+            osc3.frequency.setValueAtTime(160, actx.currentTime);
+            osc3.frequency.linearRampToValueAtTime(75, actx.currentTime + duration);
+
+            const lfo = actx.createOscillator();
+            lfo.type = 'sawtooth';
+            lfo.frequency.value = 58;
+            const lfoGain = actx.createGain();
+            lfoGain.gain.value = 540;
+            lfo.connect(lfoGain);
+            lfoGain.connect(osc1.frequency);
+            lfoGain.connect(osc2.frequency);
+
+            gain.gain.setValueAtTime(0.95, actx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, actx.currentTime + duration);
+
+            osc1.connect(gain);
+            osc2.connect(gain);
+            osc3.connect(gain);
+            gain.connect(masterGain);
+
+            lfo.start();
+            osc1.start();
+            osc2.start();
+            osc3.start();
+            lfo.stop(actx.currentTime + duration);
+            osc1.stop(actx.currentTime + duration);
+            osc2.stop(actx.currentTime + duration);
+            osc3.stop(actx.currentTime + duration);
+        }
+
+        function play6AMChimes() {
+            if (!actx || isMuted) return;
+            const chimes = [523.25, 659.25, 587.33, 392.00, 523.25, 659.25, 783.99];
+            chimes.forEach((freq, i) => {
+                const t = actx.currentTime + i * 0.55;
+                const osc = actx.createOscillator();
+                const gain = actx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, t);
+                gain.gain.setValueAtTime(0.28, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
+                osc.connect(gain);
+                gain.connect(masterGain);
+                osc.start(t);
+                osc.stop(t + 1.15);
+            });
+        }
+
+        /* ==========================================================================
+           2. SAVE SYSTEM & MENU PROGRESSION
+           ========================================================================== */
+        const SAVE_KEY = 'fnak_save_v2';
+        let saveData = {
+            unlockedNight: 1,
+            beatNight5: false,
+            beat20Mode: false
+        };
+
+        try {
+            const raw = localStorage.getItem(SAVE_KEY);
+            if (raw) saveData = { ...saveData, ...JSON.parse(raw) };
+        } catch (e) {}
+
+        function persistSave() {
+            try {
+                localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+            } catch (e) {}
+        }
+
+        function refreshMenuUI() {
+            document.getElementById('saved-night-num').innerText = saveData.unlockedNight;
+            const contBtn = document.getElementById('btn-continue');
+            if (saveData.unlockedNight <= 1) {
+                contBtn.style.opacity = '0.65';
+            } else {
+                contBtn.style.opacity = '1';
+            }
+
+            let stars = '';
+            if (saveData.beatNight5) stars += '★ ';
+            if (saveData.beat20Mode) stars += '★ ';
+            document.getElementById('menu-stars').innerText = stars.trim();
+        }
+        refreshMenuUI();
+
+        let customAI = 10;
+        document.getElementById('btn-custom-toggle').addEventListener('click', () => {
+            initAudio();
+            playBeep(480, 0.08);
+            const panel = document.getElementById('custom-night-panel');
+            panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+        });
+
+        document.getElementById('ai-dec').addEventListener('click', () => {
+            initAudio(); playBeep(360, 0.06);
+            customAI = Math.max(0, customAI - 1);
+            document.getElementById('custom-ai-val').innerText = customAI;
+        });
+
+        document.getElementById('ai-inc').addEventListener('click', () => {
+            initAudio(); playBeep(580, 0.06);
+            customAI = Math.min(20, customAI + 1);
+            document.getElementById('custom-ai-val').innerText = customAI;
+        });
+
+        /* ==========================================================================
+           3. GAME STATE & LORE DATA
+           ========================================================================== */
+        const CAM_NAMES = {
+            '1A': 'CAM 1A - HOOFDPODIUM',
+            '1B': 'CAM 1B - EETZAAL',
+            '1C': 'CAM 1C - KLANTENSERVICE BALIE',
+            '5':  'CAM 5 - MAGAZIJN / BACKSTAGE',
+            '2A': 'CAM 2A - WESTELIJKE GANG',
+            '2B': 'CAM 2B - WESTHOEK BIJ DEUR',
+            '3':  'CAM 3 - BEZEMSKAST',
+            '4A': 'CAM 4A - OOSTELIJKE GANG',
+            '4B': 'CAM 4B - OOSTHOEK BIJ DEUR',
+            '6':  'CAM 6 - KEUKEN (ALLEEN AUDIO)'
+        };
+
+        const KAREN_PATH = {
+            '1A': ['1B'],
+            '1B': ['5', '1C', '2A', '4A', '6'],
+            '5':  ['1B'],
+            '1C': ['1B', '2A'],
+            '6':  ['1B', '4A'],
+            '2A': ['2B', '3'],
+            '3':  ['2A'],
+            '2B': ['2A'],
+            '4A': ['4B', '1B'],
+            '4B': ['4A']
+        };
+
+        const PHONE_SCRIPTS = {
+            1: [
+                "Hallo? Hallo hallo! Welkom bij je nieuwe zomerbaantje bij Karen's Superstore & Bistro!",
+                "Ik spreek dit berichtje in om je te helpen je eerste nacht door te komen. De beveiligingssystemen zijn... nogal oud.",
+                "We hebben één speciale klant die na sluitingstijd blijft ronddwalen. Ze zoekt naar de manager. Ze stopt niet.",
+                "Gebruik je beveiligingscamera's om haar te volgen. Als ze vlak bij je deur staat, doe dan het ganglicht aan om te kijken.",
+                "Zie je haar kapsel in het licht? Sluit METEEN de stalen deur! Maar let op je stroomverbruik... Veel succes!"
+            ],
+            2: [
+                "Hallo? Goed gedaan dat je Nacht 1 hebt overleefd! Niemand haalt ooit de tweede nacht.",
+                "Vanavond is ze een stuk ongeduldiger. Tip: op het camerapaneel zit een omroepknop ('Manager naar deze kassa').",
+                "Gebruik die omroep in een aangrenzende kamer om haar weg te lokken van je deuren. Succes!"
+            ],
+            3: [
+                "Hé, je bent er nog! Luister, als je hoort dat ze op je stalen deur bonkt, kost dat wat extra stroom, maar dan weet je dat ze vertrekt.",
+                "Vertrouw niet blind op de camera's als het beeld stoort — dat betekent dat ze net van kamer is gewisseld. Hou vol!"
+            ]
+        };
+
+        const GAME = {
+            active: false,
+            won: false,
+            isDead: false,
+            powerOut: false,
+            night: 1,
+            isCustomNight: false,
+            time: 0, // 0 to 6 (hours)
+            power: 100,
+            usage: 1,
+            karenLevel: 3,
+            karenPos: '1A',
+            doors: { left: false, right: false },
+            lights: { left: false, right: false },
+            cameraOpen: false,
+            currentCam: '1A',
+            camGlitchTimer: 0,
+            lureCooldown: 0
+        };
+
+        let gameLoop = null;
+        let aiLoop = null;
+        let attackTimer = null;
+        let phoneTimer = null;
+        let camRenderFrame = null;
+
+        // Preload Karen Image for Canvas Rendering
+        const karenImg = new Image();
+        karenImg.crossOrigin = 'anonymous';
+        karenImg.src = 'https://i.ibb.co/C3yjQmvQ/Whats-App-Image-2026-06-27-at-20-05-44.jpg';
+        let karenImgLoaded = false;
+        karenImg.onload = () => { karenImgLoaded = true; };
+
+        /* ==========================================================================
+           4. PROCEDURAL CCTV CANVAS RENDERER (10 DISTINCT ROOMS)
+           ========================================================================== */
+        const camCanvas = document.getElementById('camera-canvas');
+        const camCtx = camCanvas.getContext('2d');
+        const staticCanvas = document.getElementById('static-noise');
+        const staticCtx = staticCanvas.getContext('2d');
+        let staticInterval = null;
+
+        function resizeCanvases() {
+            camCanvas.width = window.innerWidth;
+            camCanvas.height = window.innerHeight;
+            staticCanvas.width = Math.floor(window.innerWidth / 2);
+            staticCanvas.height = Math.floor(window.innerHeight / 2);
+        }
+        window.addEventListener('resize', resizeCanvases);
+        resizeCanvases();
+
+        function renderCameraScene(timestamp) {
+            if (!GAME.cameraOpen) return;
+
+            const w = camCanvas.width;
+            const h = camCanvas.height;
+            const cam = GAME.currentCam;
+
+            // Camera slow pan sweep
+            const sweep = Math.sin(timestamp * 0.0007) * (w * 0.04);
+
+            camCtx.save();
+            camCtx.fillStyle = '#060a07';
+            camCtx.fillRect(0, 0, w, h);
+
+            // If CAM 6 (Kitchen - Audio Only) or Camera Glitch
+            if (cam === '6' || GAME.camGlitchTimer > 0) {
+                camCtx.fillStyle = '#040605';
+                camCtx.fillRect(0, 0, w, h);
+                camCtx.fillStyle = '#8aff9e';
+                camCtx.font = `${Math.floor(w * 0.032)}px VT323, monospace`;
+                camCtx.textAlign = 'center';
+                if (GAME.camGlitchTimer > 0) {
+                    camCtx.fillText('SIGNAAL ONDERBROKEN - BEWEGING GEDETECTEERD', w / 2, h / 2);
+                } else {
+                    camCtx.fillText('CAMERA 6 UITGESCHAKELD', w / 2, h / 2 - 20);
+                    camCtx.font = `${Math.floor(w * 0.022)}px VT323, monospace`;
+                    camCtx.fillStyle = '#558860';
+                    camCtx.fillText(
+                        GAME.karenPos === '6'
+                            ? '[ AUDIO: Rammelende pannen & boos gemompel over de manager... ]'
+                            : '[ ALLEEN AUDIO: Zoemende koelkasten ]',
+                        w / 2, h / 2 + 25
+                    );
+                }
+                camCtx.restore();
+                camRenderFrame = requestAnimationFrame(renderCameraScene);
+                return;
+            }
+
+            camCtx.translate(sweep, 0);
+
+            // Base Room Floor & Walls (CCTV Night-Vision Palette)
+            const wallGrad = camCtx.createLinearGradient(0, 0, 0, h * 0.72);
+            wallGrad.addColorStop(0, '#09110b');
+            wallGrad.addColorStop(1, '#18261c');
+            camCtx.fillStyle = wallGrad;
+            camCtx.fillRect(-w * 0.1, 0, w * 1.2, h * 0.72);
+
+            const floorGrad = camCtx.createLinearGradient(0, h * 0.72, 0, h);
+            floorGrad.addColorStop(0, '#101a13');
+            floorGrad.addColorStop(1, '#050806');
+            camCtx.fillStyle = floorGrad;
+            camCtx.fillRect(-w * 0.1, h * 0.72, w * 1.2, h * 0.28);
+
+            // Perspective Floor Grid Lines
+            camCtx.strokeStyle = 'rgba(120, 180, 135, 0.12)';
+            camCtx.lineWidth = 2;
+            for (let i = -6; i <= 6; i++) {
+                camCtx.beginPath();
+                camCtx.moveTo(w / 2 + i * (w * 0.06), h * 0.72);
+                camCtx.lineTo(w / 2 + i * (w * 0.16), h);
+                camCtx.stroke();
+            }
+
+            // Room-Specific Architecture
+            if (cam === '1A') {
+                // Hoofdpodium (Show Stage with Curtains)
+                camCtx.fillStyle = '#1f2e23';
+                camCtx.fillRect(w * 0.2, h * 0.65, w * 0.6, h * 0.1);
+                // Stage Curtains
+                camCtx.fillStyle = '#121d15';
+                for (let x = w * 0.18; x < w * 0.82; x += 28) {
+                    camCtx.fillRect(x, h * 0.12, 18, h * 0.54);
+                }
+                camCtx.fillStyle = '#85c794';
+                camCtx.font = `${Math.floor(w * 0.025)}px VT323, monospace`;
+                camCtx.textAlign = 'center';
+                camCtx.fillText('KAREN\'S BISTRO PODIUM', w * 0.5, h * 0.18);
+            } else if (cam === '1B') {
+                // Eetzaal (Dining Tables & Party Hats)
+                for (let row = 0; row < 2; row++) {
+                    const y = h * (0.64 + row * 0.13);
+                    for (let col = 0; col < 3; col++) {
+                        const x = w * (0.24 + col * 0.26);
+                        camCtx.fillStyle = '#243629';
+                        camCtx.fillRect(x - 65, y, 130, 14);
+                        camCtx.fillStyle = '#121c15';
+                        camCtx.fillRect(x - 10, y + 14, 20, 35);
+                        // Party hat
+                        camCtx.fillStyle = '#6ba378';
+                        camCtx.beginPath();
+                        camCtx.moveTo(x - 20, y);
+                        camCtx.lineTo(x - 12, y - 22);
+                        camCtx.lineTo(x - 4, y);
+                        camCtx.fill();
+                    }
+                }
+            } else if (cam === '1C') {
+                // Klantenservice Balie
+                camCtx.fillStyle = '#1e2e22';
+                camCtx.fillRect(w * 0.25, h * 0.52, w * 0.5, h * 0.24);
+                camCtx.strokeStyle = '#669972';
+                camCtx.strokeRect(w * 0.28, h * 0.2, w * 0.44, h * 0.14);
+                camCtx.fillStyle = '#85c794';
+                camCtx.font = `${Math.floor(w * 0.024)}px VT323, monospace`;
+                camCtx.textAlign = 'center';
+                camCtx.fillText('KLANTENSERVICE - GEEN RETOUREN', w * 0.5, h * 0.28);
+            } else if (cam === '5') {
+                // Magazijn / Backstage Shelves
+                camCtx.fillStyle = '#152118';
+                camCtx.fillRect(w * 0.16, h * 0.2, 20, h * 0.55);
+                camCtx.fillRect(w * 0.82, h * 0.2, 20, h * 0.55);
+                for (let sy = 0.28; sy <= 0.62; sy += 0.16) {
+                    camCtx.fillRect(w * 0.16, h * sy, w * 0.68, 10);
+                    // Cardboard boxes
+                    camCtx.fillStyle = '#26382b';
+                    camCtx.fillRect(w * 0.22, h * sy - 38, 55, 38);
+                    camCtx.fillRect(w * 0.62, h * sy - 42, 65, 42);
+                    camCtx.fillStyle = '#152118';
+                }
+            } else if (cam === '3') {
+                // Bezemskast (Tight claustrophobic closet)
+                camCtx.fillStyle = '#070b08';
+                camCtx.fillRect(-w * 0.1, 0, w * 0.35, h);
+                camCtx.fillRect(w * 0.75, 0, w * 0.35, h);
+                // Mop & bucket
+                camCtx.strokeStyle = '#5c8566';
+                camCtx.lineWidth = 5;
+                camCtx.beginPath();
+                camCtx.moveTo(w * 0.36, h * 0.28);
+                camCtx.lineTo(w * 0.42, h * 0.78);
+                camCtx.stroke();
+                camCtx.fillStyle = '#25382a';
+                camCtx.fillRect(w * 0.54, h * 0.66, 48, 42);
+            } else {
+                // Corridors: 2A, 2B, 4A, 4B
+                camCtx.strokeStyle = 'rgba(130, 195, 145, 0.22)';
+                camCtx.lineWidth = 3;
+                // Tunnel perspective lines
+                camCtx.beginPath();
+                camCtx.moveTo(w * 0.15, 0); camCtx.lineTo(w * 0.38, h * 0.25);
+                camCtx.moveTo(w * 0.85, 0); camCtx.lineTo(w * 0.62, h * 0.25);
+                camCtx.moveTo(w * 0.15, h); camCtx.lineTo(w * 0.38, h * 0.72);
+                camCtx.moveTo(w * 0.85, h); camCtx.lineTo(w * 0.62, h * 0.72);
+                camCtx.stroke();
+                camCtx.strokeRect(w * 0.38, h * 0.25, w * 0.24, h * 0.47);
+            }
+
+            // Render Karen if she is in this room!
+            if (GAME.karenPos === cam) {
+                const twitchX = (Math.random() > 0.94) ? (Math.random() - 0.5) * 14 : 0;
+                const scaleFactor = (cam === '2B' || cam === '4B' || cam === '3') ? 0.62 : 0.44;
+                const kH = h * scaleFactor;
+                const kW = kH * 0.85;
+                const kX = (w - kW) / 2 + twitchX;
+                const kY = h * 0.84 - kH;
+
+                camCtx.save();
+                if (karenImgLoaded) {
+                    camCtx.filter = 'grayscale(1) sepia(0.35) hue-rotate(85deg) contrast(1.65) brightness(0.82)';
+                    camCtx.drawImage(karenImg, kX, kY, kW, kH);
+                } else {
+                    camCtx.fillStyle = '#111';
+                    camCtx.fillRect(kX, kY, kW, kH);
+                }
+
+                // Eerie pinprick glowing eyes in CCTV feed
+                camCtx.filter = 'none';
+                camCtx.fillStyle = '#eafff0';
+                camCtx.shadowColor = '#8aff9e';
+                camCtx.shadowBlur = 12;
+                camCtx.beginPath();
+                camCtx.arc(kX + kW * 0.42, kY + kH * 0.34, 3.5, 0, Math.PI * 2);
+                camCtx.arc(kX + kW * 0.58, kY + kH * 0.34, 3.5, 0, Math.PI * 2);
+                camCtx.fill();
+                camCtx.restore();
+            }
+
+            camCtx.restore();
+            camRenderFrame = requestAnimationFrame(renderCameraScene);
+        }
+
+        function startStatic() {
+            if (staticInterval) clearInterval(staticInterval);
+            staticInterval = setInterval(() => {
+                const sw = staticCanvas.width;
+                const sh = staticCanvas.height;
+                const imgData = staticCtx.createImageData(sw, sh);
+                const data = imgData.data;
+                for (let i = 0; i < data.length; i += 4) {
+                    const v = Math.random() * 255;
+                    data[i] = v * 0.7;
+                    data[i + 1] = v;
+                    data[i + 2] = v * 0.75;
+                    data[i + 3] = 255;
+                }
+                staticCtx.putImageData(imgData, 0, 0);
+            }, 55);
+        }
+
+        function stopStatic() {
+            if (staticInterval) {
+                clearInterval(staticInterval);
+                staticInterval = null;
+            }
+            if (camRenderFrame) {
+                cancelAnimationFrame(camRenderFrame);
+                camRenderFrame = null;
+            }
+        }
+
+        /* ==========================================================================
+           5. OFFICE PANNING, DOORS, LIGHTS & CAMERAS
+           ========================================================================== */
+        const officePan = document.getElementById('office-pan');
+        let targetPanPct = 0.5;
+        let currentPanPct = 0.5;
+        let panAnimFrame = null;
+
+        function updatePanLoop() {
+            if (!GAME.active || GAME.isDead) return;
+            if (!GAME.cameraOpen && !GAME.powerOut) {
+                currentPanPct += (targetPanPct - currentPanPct) * 0.14;
+                const maxTranslate = 65; // matches --office-width: 165vw
+                officePan.style.transform = `translateX(${-(currentPanPct * maxTranslate)}vw)`;
+            }
+            panAnimFrame = requestAnimationFrame(updatePanLoop);
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            if (!GAME.active || GAME.cameraOpen || GAME.powerOut) return;
+            targetPanPct = Math.max(0, Math.min(1, e.clientX / window.innerWidth));
+        });
+
+        window.addEventListener('touchmove', (e) => {
+            if (!GAME.active || GAME.cameraOpen || GAME.powerOut) return;
+            if (e.touches.length > 0) {
+                targetPanPct = Math.max(0, Math.min(1, e.touches[0].clientX / window.innerWidth));
+            }
+        }, { passive: true });
+
+        // Interactive Nose-Honk Easter Egg on Karen's Poster
+        document.getElementById('poster-karen').addEventListener('click', () => {
+            if (!GAME.active || GAME.powerOut) return;
+            initAudio();
+            playNoseHonk();
+        });
+
+        function updateUsage() {
+            let u = 1;
+            if (GAME.doors.left) u++;
+            if (GAME.doors.right) u++;
+            if (GAME.lights.left) u++;
+            if (GAME.lights.right) u++;
+            if (GAME.cameraOpen) u++;
+            GAME.usage = u;
+
+            let html = '';
+            for (let i = 0; i < 5; i++) {
+                html += `<div class="usage-bar ${i < GAME.usage ? 'active' : ''}"></div>`;
+            }
+            document.getElementById('usage-display').innerHTML = html;
+        }
+
+        const doorL = document.getElementById('door-left');
+        const doorR = document.getElementById('door-right');
+        const btnDoorL = document.getElementById('btn-door-left');
+        const btnDoorR = document.getElementById('btn-door-right');
+        const btnLightL = document.getElementById('btn-light-left');
+        const btnLightR = document.getElementById('btn-light-right');
+        const lightL = document.getElementById('light-left');
+        const lightR = document.getElementById('light-right');
+        const karenL = document.getElementById('karen-left');
+        const karenR = document.getElementById('karen-right');
+
+        function toggleDoor(side) {
+            if (!GAME.active || GAME.powerOut || GAME.isDead) return;
+            playDoorSlam();
+            GAME.doors[side] = !GAME.doors[side];
+            if (side === 'left') {
+                doorL.classList.toggle('closed', GAME.doors.left);
+                btnDoorL.classList.toggle('active', GAME.doors.left);
+            } else {
+                doorR.classList.toggle('closed', GAME.doors.right);
+                btnDoorR.classList.toggle('active', GAME.doors.right);
+            }
+            updateUsage();
+        }
+
+        function toggleLight(side) {
+            if (!GAME.active || GAME.powerOut || GAME.isDead) return;
+            playBeep(620, 0.06, 'sine', 0.14);
+            if (side === 'left') {
+                GAME.lights.left = !GAME.lights.left;
+                if (GAME.lights.left) GAME.lights.right = false;
+            } else {
+                GAME.lights.right = !GAME.lights.right;
+                if (GAME.lights.right) GAME.lights.left = false;
+            }
+            renderLights();
+            updateUsage();
+        }
+
+        function renderLights() {
+            if (GAME.lights.left) {
+                btnLightL.classList.add('active');
+                lightL.classList.add('on');
+                karenL.style.opacity = (GAME.karenPos === '2B') ? '1' : '0';
+            } else {
+                btnLightL.classList.remove('active');
+                lightL.classList.remove('on');
+                karenL.style.opacity = '0';
+            }
+
+            if (GAME.lights.right) {
+                btnLightR.classList.add('active');
+                lightR.classList.add('on');
+                karenR.style.opacity = (GAME.karenPos === '4B') ? '1' : '0';
+            } else {
+                btnLightR.classList.remove('active');
+                lightR.classList.remove('on');
+                karenR.style.opacity = '0';
+            }
+        }
+
+        btnDoorL.addEventListener('click', () => toggleDoor('left'));
+        btnLightL.addEventListener('click', () => toggleLight('left'));
+        btnDoorR.addEventListener('click', () => toggleDoor('right'));
+        btnLightR.addEventListener('click', () => toggleLight('right'));
+
+        // Camera System Toggle
+        const camSystem = document.getElementById('camera-system');
+        const camNameEl = document.getElementById('cam-name');
+        const mapBtns = document.querySelectorAll('.map-room');
+
+        function toggleCamera() {
+            if (!GAME.active || GAME.powerOut || GAME.isDead) return;
+            GAME.cameraOpen = !GAME.cameraOpen;
+            playCameraFlip(GAME.cameraOpen);
+
+            if (GAME.cameraOpen) {
+                // Turn off hallway lights when looking at monitor
+                GAME.lights.left = false;
+                GAME.lights.right = false;
+                renderLights();
+
+                camSystem.classList.add('open');
+                startStatic();
+                camRenderFrame = requestAnimationFrame(renderCameraScene);
+            } else {
+                camSystem.classList.remove('open');
+                stopStatic();
+                if (GAME.karenPos === 'office') {
+                    setTimeout(() => triggerJumpscare("Ze glipte je kantoor binnen terwijl je op de camera keek!"), 220);
+                }
+            }
+            updateUsage();
+        }
+
+        document.getElementById('camera-toggle').addEventListener('click', toggleCamera);
+
+        mapBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                if (!GAME.cameraOpen || GAME.powerOut) return;
+                playBeep(740, 0.07);
+                mapBtns.forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                GAME.currentCam = e.target.id.replace('cam-', '').toUpperCase();
+                camNameEl.innerText = CAM_NAMES[GAME.currentCam] || ('CAM ' + GAME.currentCam);
+                updateLureButtonState();
+            });
+        });
+
+        // Audio Lure ("Manager Roepen") Mechanics
+        const lureBtn = document.getElementById('audio-lure-btn');
+        function updateLureButtonState() {
+            if (GAME.lureCooldown > 0) {
+                lureBtn.disabled = true;
+                lureBtn.innerText = `⏳ OMROEP HERLADEN (${GAME.lureCooldown}s)`;
+            } else {
+                lureBtn.disabled = false;
+                lureBtn.innerText = `🔊 OMROEP OP ${GAME.currentCam}: "MANAGER NAAR DEZE KASSA"`;
+            }
+        }
+
+        lureBtn.addEventListener('click', () => {
+            if (!GAME.cameraOpen || GAME.lureCooldown > 0 || GAME.powerOut) return;
+            playAudioLureChime();
+            GAME.lureCooldown = 16;
+            updateLureButtonState();
+
+            const targetCam = GAME.currentCam;
+            const statusMsg = document.getElementById('cam-status-msg');
+            statusMsg.innerText = `OMROEP AFGESPEELD IN ${targetCam}...`;
+
+            // If Karen is adjacent to targetCam (or at door 2B/4B when luring to 2A/4A), she gets distracted!
+            setTimeout(() => {
+                if (!GAME.active || GAME.isDead || GAME.powerOut) return;
+                const adj = KAREN_PATH[GAME.karenPos] || [];
+                if (adj.includes(targetCam) && targetCam !== '2B' && targetCam !== '4B') {
+                    clearTimeout(attackTimer);
+                    GAME.karenPos = targetCam;
+                    GAME.camGlitchTimer = 1;
+                    playFootsteps(0);
+                    statusMsg.innerText = `KAREN HEEFT HET GEHOORD!`;
+                } else {
+                    statusMsg.innerText = `SIGNAAL STABIEL`;
+                }
+            }, 900);
+        });
+
+        // Keyboard Shortcuts
+        window.addEventListener('keydown', (e) => {
+            if (!GAME.active || GAME.isDead || GAME.powerOut) return;
+            const key = e.key.toLowerCase();
+            if (key === ' ' || key === 's') {
+                e.preventDefault();
+                toggleCamera();
+            } else if (key === 'q') {
+                toggleDoor('left');
+            } else if (key === 'w') {
+                toggleLight('left');
+            } else if (key === 'e') {
+                toggleLight('right');
+            } else if (key === 'r') {
+                toggleDoor('right');
+            } else if (key === 'a' || e.key === 'ArrowLeft') {
+                targetPanPct = 0;
+            } else if (key === 'd' || e.key === 'ArrowRight') {
+                targetPanPct = 1;
+            }
+        });
+
+        /* ==========================================================================
+           6. PHONE GUY INTRO CALL SYSTEM
+           ========================================================================== */
+        const phoneBox = document.getElementById('phone-call-box');
+        const phoneSub = document.getElementById('phone-subtitle');
+
+        function startPhoneCall(nightNum) {
+            const lines = PHONE_SCRIPTS[nightNum];
+            if (!lines) return;
+
+            phoneBox.style.display = 'flex';
+            let idx = 0;
+            phoneSub.innerText = lines[0];
+            playBeep(440, 0.12, 'sine', 0.1);
+
+            phoneTimer = setInterval(() => {
+                idx++;
+                if (idx >= lines.length || !GAME.active || GAME.isDead) {
+                    endPhoneCall();
+                } else {
+                    phoneSub.innerText = lines[idx];
+                    playBeep(380 + (idx % 3) * 40, 0.08, 'sine', 0.06);
+                }
+            }, 6200);
+        }
+
+        function endPhoneCall() {
+            if (phoneTimer) {
+                clearInterval(phoneTimer);
+                phoneTimer = null;
+            }
+            phoneBox.style.display = 'none';
+        }
+
+        document.getElementById('hangup-btn').addEventListener('click', () => {
+            playBeep(300, 0.08);
+            endPhoneCall();
+        });
+
+        document.getElementById('mute-btn').addEventListener('click', () => {
+            isMuted = !isMuted;
+            if (masterGain) masterGain.gain.value = isMuted ? 0 : 0.85;
+            document.getElementById('mute-btn').innerText = isMuted ? 'Geluid: UIT' : 'Geluid: AAN';
+        });
+
+        /* ==========================================================================
+           7. KAREN AI, DOOR BANGING, POWER OUTAGE & 6 AM WIN
+           ========================================================================== */
+        function moveKaren() {
+            if (!GAME.active || GAME.powerOut || GAME.isDead || GAME.karenPos === 'office') return;
+
+            // Check if Karen is at Left Door (2B) and Door is CLOSED
+            if (GAME.karenPos === '2B' && GAME.doors.left) {
+                clearTimeout(attackTimer);
+                playDoorBanging(-0.85);
+                officePan.classList.add('screen-bang');
+                setTimeout(() => officePan.classList.remove('screen-bang'), 400);
+                GAME.power = Math.max(0, GAME.power - 2.5);
+                GAME.karenPos = '1B';
+                GAME.camGlitchTimer = 1;
+                return;
+            }
+
+            // Check if Karen is at Right Door (4B) and Door is CLOSED
+            if (GAME.karenPos === '4B' && GAME.doors.right) {
+                clearTimeout(attackTimer);
+                playDoorBanging(0.85);
+                officePan.classList.add('screen-bang');
+                setTimeout(() => officePan.classList.remove('screen-bang'), 400);
+                GAME.power = Math.max(0, GAME.power - 2.5);
+                GAME.karenPos = '1B';
+                GAME.camGlitchTimer = 1;
+                return;
+            }
+
+            // If already waiting at open door, let attackTimer handle it
+            if (GAME.karenPos === '2B' || GAME.karenPos === '4B') return;
+
+            // AI Movement Roll (1 - 20)
+            const roll = Math.floor(Math.random() * 20) + 1;
+            if (roll <= GAME.karenLevel) {
+                const options = KAREN_PATH[GAME.karenPos];
+                if (!options || options.length === 0) return;
+
+                const prevPos = GAME.karenPos;
+                const nextPos = options[Math.floor(Math.random() * options.length)];
+                GAME.karenPos = nextPos;
+
+                // Trigger brief camera static glitch when she moves
+                if (GAME.cameraOpen && (GAME.currentCam === prevPos || GAME.currentCam === nextPos)) {
+                    GAME.camGlitchTimer = 1;
+                }
+
+                // Directional Footstep Audio Cues
+                if (nextPos === '2A' || nextPos === '2B') playFootsteps(-0.75);
+                else if (nextPos === '4A' || nextPos === '4B') playFootsteps(0.75);
+                else playFootsteps(0);
+
+                renderLights();
+
+                // Start Door Attack Countdown when reaching 2B or 4B
+                if (GAME.karenPos === '2B' || GAME.karenPos === '4B') {
+                    clearTimeout(attackTimer);
+                    // Reaction window scales slightly with AI level (7s to 10s)
+                    const windowMs = Math.max(6500, 10500 - GAME.karenLevel * 180);
+                    attackTimer = setTimeout(() => {
+                        if (!GAME.active || GAME.isDead || GAME.powerOut) return;
+
+                        const blockedLeft = (GAME.karenPos === '2B' && GAME.doors.left);
+                        const blockedRight = (GAME.karenPos === '4B' && GAME.doors.right);
+
+                        if (!blockedLeft && !blockedRight) {
+                            GAME.karenPos = 'office';
+                            if (GAME.cameraOpen) {
+                                GAME.cameraOpen = false;
+                                camSystem.classList.remove('open');
+                                stopStatic();
+                                updateUsage();
+                            }
+                            triggerJumpscare("Je liet de deur open terwijl Karen voor je neus stond!");
+                        }
+                    }, windowMs);
+                }
+            }
+        }
+
+        function triggerPowerOut() {
+            if (GAME.powerOut || GAME.isDead || !GAME.active) return;
+            GAME.powerOut = true;
+            clearTimeout(attackTimer);
+            endPhoneCall();
+            stopAmbientHum();
+            playPowerDownSound();
+
+            if (GAME.cameraOpen) {
+                GAME.cameraOpen = false;
+                camSystem.classList.remove('open');
+                stopStatic();
+            }
+
+            // Open doors, kill lights & fan
+            GAME.doors.left = false;
+            GAME.doors.right = false;
+            doorL.classList.remove('closed');
+            doorR.classList.remove('closed');
+            GAME.lights.left = false;
+            GAME.lights.right = false;
+            renderLights();
+            document.getElementById('fan').classList.add('off');
+            document.getElementById('game-ui').style.display = 'none';
+
+            const poLayer = document.getElementById('power-out-layer');
+            const poEyes = document.getElementById('power-out-eyes');
+            poLayer.style.display = 'block';
+
+            // After 2 seconds of darkness, glowing eyes appear + music box starts
+            setTimeout(() => {
+                if (!GAME.active || GAME.isDead) return;
+                startKarenMusicBox();
+                const eyeFlicker = setInterval(() => {
+                    if (!GAME.active || GAME.isDead) {
+                        clearInterval(eyeFlicker);
+                        return;
+                    }
+                    poEyes.style.opacity = Math.random() > 0.35 ? '0.95' : '0.1';
+                }, 140);
+
+                // Attack after 5 to 9 seconds of music box
+                setTimeout(() => {
+                    clearInterval(eyeFlicker);
+                    stopKarenMusicBox();
+                    poEyes.style.opacity = '0';
+                    setTimeout(() => {
+                        if (GAME.active && !GAME.isDead) {
+                            triggerJumpscare("De stroom was op... en de winkel ging dicht.");
+                        }
+                    }, 1200);
+                }, 5000 + Math.random() * 4000);
+            }, 2000);
+        }
+
+        function triggerJumpscare(reasonText = "Ze wilde de manager spreken.") {
+            if (GAME.isDead || !GAME.active) return;
+            GAME.isDead = true;
+            GAME.active = false;
+
+            clearInterval(gameLoop);
+            clearInterval(aiLoop);
+            clearTimeout(attackTimer);
+            endPhoneCall();
+            stopAmbientHum();
+            stopKarenMusicBox();
+            stopStatic();
+
+            document.getElementById('power-out-layer').style.display = 'none';
+            const jsLayer = document.getElementById('jumpscare-layer');
+            jsLayer.style.display = 'block';
+            jsLayer.classList.add('shake-violent');
+            playJumpscareSound();
+
+            setTimeout(() => {
+                jsLayer.style.display = 'none';
+                jsLayer.classList.remove('shake-violent');
+                document.getElementById('end-reason').innerText = reasonText;
+                document.getElementById('end-screen').style.display = 'flex';
+            }, 2100);
+        }
+
+        function winGame() {
+            if (GAME.isDead || !GAME.active) return;
+            GAME.active = false;
+            GAME.won = true;
+
+            clearInterval(gameLoop);
+            clearInterval(aiLoop);
+            clearTimeout(attackTimer);
+            endPhoneCall();
+            stopAmbientHum();
+            stopKarenMusicBox();
+            stopStatic();
+
+            if (GAME.cameraOpen) {
+                GAME.cameraOpen = false;
+                camSystem.classList.remove('open');
+            }
+
+            // Update Save Progression
+            if (GAME.isCustomNight && GAME.karenLevel >= 20) {
+                saveData.beat20Mode = true;
+            } else if (!GAME.isCustomNight) {
+                if (GAME.night >= 5) {
+                    saveData.beatNight5 = true;
+                } else if (GAME.night + 1 > saveData.unlockedNight) {
+                    saveData.unlockedNight = GAME.night + 1;
+                }
+            }
+            persistSave();
+
+            const winScreen = document.getElementById('win-screen');
+            const winClock = document.getElementById('win-clock');
+            const winSub = document.getElementById('win-subtext');
+            winClock.innerText = '5:59 AM';
+            winSub.style.opacity = '0';
+            winScreen.style.display = 'flex';
+
+            play6AMChimes();
+
+            setTimeout(() => {
+                winClock.innerText = '6:00 AM';
+                winSub.style.opacity = '1';
+            }, 1400);
+
+            setTimeout(() => {
+                winScreen.style.display = 'none';
+                if (!GAME.isCustomNight && GAME.night < 5) {
+                    launchNight(GAME.night + 1, false);
+                } else {
+                    refreshMenuUI();
+                    document.getElementById('game-ui').style.display = 'none';
+                    document.getElementById('office-container').style.display = 'none';
+                    document.getElementById('main-menu').style.display = 'flex';
+                }
+            }, 4800);
+        }
+
+        /* ==========================================================================
+           8. NIGHT INITIALIZATION & MAIN LOOP
+           ========================================================================== */
+        function launchNight(nightNum, isCustom = false, customLevel = 10) {
+            initAudio();
+            playBeep(520, 0.12);
+
+            // Reset State
+            clearInterval(gameLoop);
+            clearInterval(aiLoop);
+            clearTimeout(attackTimer);
+            endPhoneCall();
+
+            GAME.night = nightNum;
+            GAME.isCustomNight = isCustom;
+            GAME.active = false;
+            GAME.won = false;
+            GAME.isDead = false;
+            GAME.powerOut = false;
+            GAME.time = 0;
+            GAME.power = 100;
+            GAME.karenPos = '1A';
+            GAME.doors = { left: false, right: false };
+            GAME.lights = { left: false, right: false };
+            GAME.cameraOpen = false;
+            GAME.currentCam = '1A';
+            GAME.camGlitchTimer = 0;
+            GAME.lureCooldown = 0;
+
+            // AI Scaling per Night
+            const aiByNight = { 1: 3, 2: 6, 3: 10, 4: 14, 5: 18 };
+            GAME.karenLevel = isCustom ? customLevel : (aiByNight[nightNum] || 5);
+
+            // Reset DOM Visuals
+            doorL.classList.remove('closed');
+            doorR.classList.remove('closed');
+            btnDoorL.classList.remove('active');
+            btnDoorR.classList.remove('active');
+            renderLights();
+            document.getElementById('fan').classList.remove('off');
+            document.getElementById('power-out-layer').style.display = 'none';
+            camSystem.classList.remove('open');
+            mapBtns.forEach(b => b.classList.remove('active'));
+            document.getElementById('cam-1a').classList.add('active');
+            camNameEl.innerText = CAM_NAMES['1A'];
+            updateLureButtonState();
+
+            document.getElementById('night-display').innerText = isCustom
+                ? `Aangepast (AI ${customLevel})`
+                : `Nacht ${nightNum}`;
+            document.getElementById('time-display').innerText = '12 AM';
+            document.getElementById('power-display').innerText = '100';
+            updateUsage();
+
+            // Show Night Intro Screen
+            document.getElementById('main-menu').style.display = 'none';
+            const intro = document.getElementById('night-intro');
+            document.getElementById('intro-night-title').innerText = isCustom
+                ? `AANGEPASTE NACHT (AI ${customLevel})`
+                : `NACHT ${nightNum}`;
+            intro.style.display = 'flex';
+
+            setTimeout(() => {
+                intro.style.display = 'none';
+                document.getElementById('game-ui').style.display = 'block';
+                document.getElementById('office-container').style.display = 'block';
+
+                GAME.active = true;
+                startAmbientHum();
+                panAnimFrame = requestAnimationFrame(updatePanLoop);
+
+                if (!isCustom) {
+                    startPhoneCall(nightNum);
+                }
+
+                // Main 1-Second Game Clock & Power Loop (65 seconds per in-game hour)
+                gameLoop = setInterval(() => {
+                    if (!GAME.active || GAME.isDead) return;
+
+                    // Advance Time (65 real seconds = 1 hour -> 6h = 6m30s)
+                    GAME.time += 1 / 65;
+                    const hour = Math.floor(GAME.time);
+                    document.getElementById('time-display').innerText = hour === 0 ? '12 AM' : `${hour} AM`;
+
+                    if (hour >= 6) {
+                        winGame();
+                        return;
+                    }
+
+                    // Cooldowns & Camera Glitch Recovery
+                    if (GAME.lureCooldown > 0) {
+                        GAME.lureCooldown--;
+                        updateLureButtonState();
+                    }
+                    if (GAME.camGlitchTimer > 0) {
+                        GAME.camGlitchTimer--;
+                    }
+
+                    // Power Drain
+                    if (!GAME.powerOut) {
+                        const baseDrain = 0.095 + (GAME.night - 1) * 0.008;
+                        const totalDrain = baseDrain * GAME.usage;
+                        GAME.power -= totalDrain;
+
+                        if (GAME.power <= 0) {
+                            GAME.power = 0;
+                            document.getElementById('power-display').innerText = '0';
+                            triggerPowerOut();
+                        } else {
+                            document.getElementById('power-display').innerText = Math.ceil(GAME.power);
+                        }
+                    }
+                }, 1000);
+
+                // Karen AI Movement Check every 4.2 seconds
+                aiLoop = setInterval(moveKaren, 4200);
+            }, 2400);
+        }
+
+        // Menu Button Bindings
+        document.getElementById('btn-new-game').addEventListener('click', () => {
+            saveData.unlockedNight = 1;
+            persistSave();
+            launchNight(1, false);
+        });
+
+        document.getElementById('btn-continue').addEventListener('click', () => {
+            launchNight(saveData.unlockedNight, false);
+        });
+
+        document.getElementById('btn-start-custom').addEventListener('click', () => {
+            launchNight(6, true, customAI);
+        });
+    </script>
+</body>
+</html>
