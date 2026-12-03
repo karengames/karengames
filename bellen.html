@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, maximum-scale=2.0">
+    <title>PRANK CALL KAREN - ULTRA KANKER EDITION</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #050000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Press Start 2P', monospace;
+            color: #ff0;
+        }
+        .pixel-phone {
+            background: url('https://i.ibb.co/Qxsgt6g/PXL-20260413-145733454.jpg') center/cover;
+            border: 12px solid #f00;
+            border-radius: 42px;
+            padding: 18px 16px 28px;
+            box-shadow: 0 0 80px #f00;
+            width: 380px;
+            animation: shake 0.45s infinite alternate;
+        }
+        @keyframes shake { from { transform: translate(1px,1px) rotate(0deg); } to { transform: translate(-2px,-2px) rotate(1deg); } }
+        .phone-notch { width: 130px; height: 28px; background: #000; border-radius: 0 0 40px 40px; margin: 0 auto 18px; }
+        .phone-screen-area {
+            background: rgba(20,0,0,0.88);
+            border: 8px solid #ff0;
+            border-radius: 22px;
+            padding: 16px;
+        }
+        .karen-display {
+            width: 160px; height: 160px; 
+            background: url('https://i.ibb.co/C3yjQmvQ/Whats-App-Image-2026-06-27-at-20-05-44.jpg') center/cover;
+            border: 6px solid #f00;
+            margin: 0 auto 14px; 
+        }
+        .speech-bubble {
+            background: #ffcc77; border: 6px solid #000; border-radius: 10px;
+            padding: 16px; min-height: 92px; font-size: 0.5rem; line-height: 1.25;
+            color: #000; box-shadow: 5px 5px 0 #f00;
+            text-transform: uppercase;
+        }
+        .anger-meter { width: 100%; height: 22px; background: #000; border: 5px solid #f00; margin: 14px 0; }
+        .anger-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f00, #ff0, #f00); transition: width 0.1s linear; }
+        .keypad { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+        .sound-btn {
+            background: #400; border: 6px solid #f00; color: #ff0;
+            padding: 14px 8px; font-size: 0.55rem; cursor: pointer;
+        }
+        .sound-btn:active { background: #f00; color: #000; transform: scale(0.85); }
+        .restart-btn {
+            background: #900; color: #ff0; border: 6px solid #ff0;
+            padding: 20px; margin-top: 18px; width: 100%; font-size: 0.8rem;
+            display: none;
+        }
+        .status-message { color: #0f0; font-size: 0.45rem; margin: 8px 0; text-shadow: 0 0 8px #0f0; }
+    </style>
+</head>
+<body>
+    <div class="pixel-phone">
+        <div class="phone-notch"></div>
+        <div class="phone-screen-area">
+            <div class="karen-display"></div>
+            
+            <div class="speech-bubble" id="speechBubble">WAT DE TYFUS KANKER WIL JIJ VIEZE KUTNAZI KLOOTZAK?!</div>
+            <div class="anger-meter"><div class="anger-fill" id="angerFill"></div></div>
+            <div class="status-message" id="statusMessage">ZE IS AL VOLLEDIG KANKER</div>
+            
+            <div class="keypad" id="keypad">
+                <button class="sound-btn" data-sound="fart">💨 KANKERSCHEET</button>
+                <button class="sound-btn" data-sound="burp">🤮 KANKERBOER</button>
+                <button class="sound-btn" data-sound="nword">🔊 N-WOORD (RACISME)</button>
+                <button class="sound-btn" data-sound="scream">😱 JODENVERBRANDING</button>
+                <button class="sound-btn" data-sound="cough">🤢 KANKER HOEST</button>
+                <button class="sound-btn" data-sound="heil">🖐️ HEIL HITLER</button>
+            </div>
+            
+            <button class="restart-btn" id="restartButton">🔄 HERSTART DE MEGA KANKER PRANK</button>
+        </div>
+    </div>
+
+<script>
+const speechBubble = document.getElementById('speechBubble');
+const angerFill = document.getElementById('angerFill');
+const statusMsg = document.getElementById('statusMessage');
+const restartBtn = document.getElementById('restartButton');
+const soundButtons = document.querySelectorAll('.sound-btn');
+
+let anger = 0;
+let history = [];
+let won = false;
+let audioCtx;
+let utterance = new SpeechSynthesisUtterance();
+
+function speak(text) {
+    if ('speechSynthesis' in window) {
+        utterance.text = text;
+        utterance.pitch = 0.9;
+        utterance.rate = 1.05;
+        utterance.volume = 1;
+        speechSynthesis.cancel();
+        speechSynthesis.speak(utterance);
+    }
+}
+
+function dirtyNoise(type) { /* geluid blijft hetzelfde */ 
+    // (kan je later uitbreiden)
+}
+
+const reactions = {
+    fart: "KANKERSCHEET VIEZE TYFUS KUT",
+    burp: "KANKERBOER JIJ ZIEKE MONGOL",
+    nword: "DAT IS RACISME JIJ VIEZE N-WOORD KLOOTZAK",
+    scream: "JODENVERBRANDING? JIJ ANTISEMITISCHE KANKERNAZI",
+    cough: "KANKER HOEST JIJ AIDS KANKER PATIENT",
+    heil: "HEIL HITLER JIJ KANKER FASCIST",
+
+    "nwordscream": "RACISME + ANTISEMITISME? JIJ BENT EEN VOLLEDIGE KANKER MONSTER",
+    "heilnword": "HEIL + N-WOORD = JIJ BENT EEN RACISTISCHE NAZI",
+    "screamnword": "JODENVERBRANDING + N-WOORD = JIJ BENT ZIEK IN JE HOOFD",
+
+    default: "JIJ BENT EEN KANKERTUMOR IN MIJN KUTLEVEN JIJ VIEZE KUTKLOOTZAK"
+};
+
+function getReaction() {
+    const key2 = history.slice(-2).join('');
+    const key3 = history.slice(-3).join('');
+    return reactions[key3] || reactions[key2] || reactions[history[history.length-1]] || reactions.default;
+}
+
+function react(sound) {
+    if (won) return;
+
+    history.push(sound);
+    if (history.length > 6) history.shift();
+
+    anger = Math.min(100, anger + 24);
+    angerFill.style.width = anger + '%';
+
+    const text = getReaction();
+    speechBubble.textContent = text;
+    statusMsg.textContent = `COMBO: ${history.join(' → ')}`;
+
+    speak(text); // ← Gratis TTS
+
+    if (anger >= 100) {
+        won = true;
+        const final = "KANKER KANKER KANKER IK BEL DE POLÍTIE EN DE MOSSAD JIJ RACISTISCHE ANTISEMITISCHE KUTNAZI!!!";
+        speechBubble.textContent = final;
+        speak(final);
+        setTimeout(() => alert("💥 KAREN IS VOLLEDIG ONTPLOFT"), 800);
+        restartBtn.style.display = 'block';
+    }
+}
+
+soundButtons.forEach(btn => btn.addEventListener('click', () => react(btn.dataset.sound)));
+
+restartBtn.addEventListener('click', () => {
+    anger = 0; history = []; won = false;
+    angerFill.style.width = '0%';
+    speechBubble.textContent = "WAT DE TYFUS KANKER WIL JIJ VIEZE KUTNAZI KLOOTZAK?!";
+    statusMsg.textContent = "ZE IS AL VOLLEDIG KANKER";
+    restartBtn.style.display = 'none';
+});
+
+document.addEventListener('keydown', e => {
+    const map = {'1':'fart','2':'burp','3':'nword','4':'scream','5':'cough','6':'heil'};
+    if (map[e.key]) react(map[e.key]);
+});
+</script>
+</body>
+</html>
